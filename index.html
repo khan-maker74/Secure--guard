@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101b2b">
+  <meta name="description" content="A private personal security checklist for your iPhone.">
+  <title>Secure Guard</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root{color-scheme:dark;--bg:#091321;--panel:#142438;--muted:#a8b8cc;--green:#43e5a0;--orange:#ffb454}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f8fc;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    main{max-width:650px;margin:auto;padding:22px 16px 40px}
+    header{display:flex;align-items:center;gap:12px;margin:8px 0 22px}
+    .logo{font-size:30px;color:var(--green)}.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px;font-weight:800}
+    h1{font-size:24px;margin:2px 0}h2{font-size:17px;margin:0 0 14px}
+    .panel,.card{background:var(--panel);border:1px solid #253951;border-radius:17px;padding:16px;margin:12px 0}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:#0d1b2b;border-radius:12px;padding:12px}
+    .num{font-size:25px;font-weight:800}.muted{color:var(--muted);font-size:13px;line-height:1.45}
+    .green{color:var(--green)}.orange{color:var(--orange)}
+    .card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit;cursor:pointer}
+    .ico{font-size:24px;width:38px}.card strong{display:block;margin-bottom:4px}.card small{display:block;color:var(--muted);line-height:1.4}
+    .status{font-size:10px;font-weight:800;letter-spacing:1px;margin-top:7px;color:#9aa9ba}
+    button{font:inherit}.card:focus,button:focus{outline:2px solid var(--green);outline-offset:2px}
+    .detail{display:none}.detail.open{display:block}.actions{display:grid;gap:9px;margin-top:16px}
+    .action{border:0;border-radius:12px;padding:13px;font-weight:700;background:var(--green);color:#062017}
+    .secondary{background:#263b52;color:#fff}.warn{background:#4a321b;color:#ffd29a}
+    .note{font-size:12px;color:var(--muted);line-height:1.5}.topline{display:flex;justify-content:space-between;align-items:center}
+    a{color:#8fcaff}
+  </style>
+</head>
+<body>
+<main>
+  <header><div class="logo">⬡</div><div><div class="eyebrow">SECURE GUARD</div><h1>Personal Security</h1></div></header>
+  <section class="panel">
+    <div class="topline"><h2>Your security overview</h2><span class="muted">On this device</span></div>
+    <div class="stats">
+      <div class="stat"><div class="num green" id="secure">0</div><div class="muted">Secure</div></div>
+      <div class="stat"><div class="num orange" id="attention">0</div><div class="muted">Attention</div></div>
+      <div class="stat"><div class="num" id="unchecked">5</div><div class="muted">Unchecked</div></div>
+    </div>
+    <p class="muted">Complete the checks below. Your status choices are saved locally in this browser on this iPhone.</p>
+  </section>
+  <h2>Security checks</h2>
+  <div id="cards"></div>
+  <section class="panel detail" id="detail" aria-live="polite">
+    <div class="topline"><h2 id="detailTitle">Check</h2><button class="action secondary" id="close">Close</button></div>
+    <p class="muted" id="detailText"></p>
+    <div class="actions">
+      <button class="action" id="markSecure">✓ Mark as secure</button>
+      <button class="action warn" id="markAttention">! Needs attention</button>
+      <button class="action secondary" id="reset">Reset to not checked</button>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Privacy by design</h2>
+    <p class="note">This is a personal checklist, not a surveillance tool. It never asks for or stores your email password, Apple Account password, WhatsApp verification code, or message contents. It cannot inspect other apps or read WhatsApp messages.</p>
+    <p class="note">Dark-web check: use a reputable breach-notification service such as <a href="https://haveibeenpwned.com/" target="_blank" rel="noopener">Have I Been Pwned</a> and check only your own email address. This app does not perform continuous dark-web scans.</p>
+    <p class="note">Email and WhatsApp checks are manual guidance. No background account monitoring or push alerts are active in this starter version.</p>
+  </section>
+  <p class="note">Secure Guard · Starter PWA · Statuses stored on this device.</p>
+</main>
+<script>
+const checks=[
+{id:"email",icon:"✉️",title:"Email accounts",desc:"Review account security and breach alerts.",steps:"Open your email provider’s Security page. Review recent sign-ins, recovery details, two-step verification, and security alerts. This app does not access your inbox or password."},
+{id:"passwords",icon:"🔑",title:"Password safety",desc:"Review weak, reused, or compromised passwords.",steps:"Open Apple’s Passwords app → Security. Review security recommendations. Never type or paste passwords into Secure Guard."},
+{id:"whatsapp",icon:"💬",title:"WhatsApp security",desc:"Check linked devices and two-step verification.",steps:"Open WhatsApp → Settings → Linked Devices. Log out any device you do not recognize. Then open Settings → Account → Two-step verification and enable it. This app cannot read WhatsApp messages or activity."},
+{id:"iphone",icon:"📱",title:"iPhone privacy",desc:"Review iOS updates, permissions, and Apple Account devices.",steps:"Review Settings → General → Software Update; Settings → Privacy & Security; and Settings → your name to inspect devices signed in to your Apple Account. Consider Safety Check to review sharing."},
+{id:"darkweb",icon:"🌐",title:"Dark-web exposure",desc:"Check whether your email appears in known breach records.",steps:"Use a reputable breach-notification service such as Have I Been Pwned to check your own email address. This starter app does not connect to breach databases or continuously monitor the dark web."}
+];
+const KEY="secure-guard-status-v1";let status=JSON.parse(localStorage.getItem(KEY)||"{}");let selected=null;
+function save(){localStorage.setItem(KEY,JSON.stringify(status));render()}
+function counts(){let vals=checks.map(c=>status[c.id]||"Unchecked");document.getElementById("secure").textContent=vals.filter(x=>x==="Secure").length;document.getElementById("attention").textContent=vals.filter(x=>x==="Needs attention").length;document.getElementById("unchecked").textContent=vals.filter(x=>x==="Unchecked").length}
+function render(){document.getElementById("cards").innerHTML=checks.map(c=>{let s=status[c.id]||"Unchecked";return `<button class="card" data-id="${c.id}"><span class="ico">${c.icon}</span><span style="flex:1"><strong>${c.title}</strong><small>${c.desc}</small><span class="status">${s.toUpperCase()}</span></span><span>›</span></button>`}).join("");document.querySelectorAll(".card").forEach(b=>b.addEventListener("click",()=>openCheck(b.dataset.id)));counts()}
+function openCheck(id){selected=checks.find(c=>c.id===id);document.getElementById("detailTitle").textContent=selected.title;document.getElementById("detailText").textContent=selected.steps;document.getElementById("detail").classList.add("open");document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"center"})}
+function setStatus(s){if(!selected)return;status[selected.id]=s;save();document.getElementById("detail").classList.remove("open");if(s==="Needs attention"&&"Notification"in window&&Notification.permission==="granted")new Notification("Secure Guard: action needed",{body:selected.title+" needs your review."})}
+document.getElementById("close").onclick=()=>document.getElementById("detail").classList.remove("open");
+document.getElementById("markSecure").onclick=()=>setStatus("Secure");
+document.getElementById("markAttention").onclick=()=>setStatus("Needs attention");
+document.getElementById("reset").onclick=()=>setStatus("Unchecked");
+render();
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
